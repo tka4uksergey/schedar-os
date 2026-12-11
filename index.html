@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schedar OS — десктопная среда в стиле macOS для Debian</title>
+<meta name="description" content="Schedar OS — desktop environment для Debian GNU/Linux с UX в стиле macOS: собственный оконный менеджер, док, Finder и личный магазин приложений на DMG.">
+<style>
+  :root {
+    --bg: #0b0e1a;
+    --bg-soft: #10142a;
+    --card: rgba(255, 255, 255, 0.055);
+    --card-border: rgba(255, 255, 255, 0.10);
+    --text: #e8eaf2;
+    --muted: #9aa1b5;
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.16);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(42, 57, 144, 0.35), transparent 60%),
+      radial-gradient(900px 500px at 90% 10%, rgba(20, 86, 166, 0.22), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── шапка ─────────────────────────────────────────── */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 14, 26, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  nav { display: flex; align-items: center; gap: 8px; height: 52px; }
+  .dots { display: flex; gap: 8px; margin-right: 18px; }
+  .dots span { width: 12px; height: 12px; border-radius: 50%; }
+  .dots .r { background: #ff5f57; } .dots .y { background: #febc2e; } .dots .g { background: #28c840; }
+  .brand { font-weight: 700; letter-spacing: 0.2px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+  nav a:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  nav .gh {
+    margin-left: auto; color: var(--text);
+    border: 1px solid var(--card-border); background: var(--card);
+  }
+  nav .gh:hover { background: rgba(255,255,255,0.10); }
+
+  /* ── герой ─────────────────────────────────────────── */
+  .hero { text-align: center; padding: 88px 0 48px; }
+  .hero .kicker {
+    display: inline-block; font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--muted); border: 1px solid var(--card-border);
+    padding: 6px 14px; border-radius: 999px; margin-bottom: 26px;
+    background: rgba(255,255,255,0.03);
+  }
+  .hero h1 { font-size: clamp(40px, 7vw, 68px); font-weight: 800; letter-spacing: -1.5px; line-height: 1.08; }
+  .hero h1 .grad {
+    background: linear-gradient(92deg, #6ea8ff, #0a84ff 55%, #7ee0ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.sub { max-width: 640px; margin: 22px auto 0; font-size: 19px; color: var(--muted); }
+  .cta { margin-top: 34px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 12px 26px; border-radius: 12px; font-size: 16px; font-weight: 600;
+    text-decoration: none; transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #2e97ff; }
+  .btn.ghost { color: var(--text); border: 1px solid var(--card-border); background: var(--card); }
+  .btn.ghost:hover { background: rgba(255,255,255,0.10); }
+  .shot {
+    margin: 56px auto 0; max-width: 960px; position: relative;
+    border-radius: 14px; border: 1px solid var(--card-border);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+  }
+  .shot .bar {
+    height: 34px; background: rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; padding: 0 14px; gap: 8px;
+  }
+  .shot .bar span { width: 11px; height: 11px; border-radius: 50%; }
+  .shot .bar .r { background: #ff5f57; } .shot .bar .y { background: #febc2e; } .shot .bar .g { background: #28c840; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot figcaption { font-size: 13px; color: var(--muted); padding: 10px 14px; background: rgba(255,255,255,0.03); }
+
+  /* ── секции ────────────────────────────────────────── */
+  section { padding: 72px 0; }
+  section h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.8px; margin-bottom: 14px; }
+  section .lead { color: var(--muted); max-width: 720px; font-size: 17px; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 22px 20px;
+  }
+  .card .ico {
+    width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent); font-size: 21px; margin-bottom: 14px;
+    border: 1px solid rgba(10, 132, 255, 0.35);
+  }
+  .card h3 { font-size: 17px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 14.5px; }
+
+  .steps { counter-reset: step; margin-top: 38px; display: grid; gap: 14px; max-width: 760px; }
+  .step {
+    display: flex; gap: 16px; align-items: flex-start;
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 16px 18px;
+  }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(10,132,255,0.35);
+  }
+  .step p { color: var(--muted); font-size: 15px; }
+  .step b { color: var(--text); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 42px; }
+  .duo figure, figure.shot-s {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px; overflow: hidden;
+  }
+  .duo img, figure.shot-s img { display: block; width: 100%; height: auto; }
+  .duo figcaption, figure.shot-s figcaption {
+    font-size: 13px; color: var(--muted); padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  figure.shot-s { max-width: 760px; margin: 42px auto 0; }
+
+  table.tech { width: 100%; border-collapse: collapse; margin-top: 36px; font-size: 15px; }
+  table.tech td { padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--muted); }
+  table.tech td:first-child { color: var(--text); font-weight: 600; width: 220px; }
+
+  .en {
+    background: var(--bg-soft); border-top: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .en p { color: var(--muted); max-width: 760px; }
+
+  footer { padding: 44px 0 60px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 860px) {
+    .features { grid-template-columns: 1fr 1fr; }
+    .duo { grid-template-columns: 1fr; }
+    nav a:not(.gh) { display: none; }
+  }
+  @media (max-width: 560px) {
+    .features { grid-template-columns: 1fr; }
+    .hero { padding-top: 60px; }
+    .hero p.sub { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <span class="brand">Schedar OS</span>
+      <a href="#features">Возможности</a>
+      <a href="#store">Магазин</a>
+      <a href="#network">Сеть</a>
+      <a href="#tech">Технологии</a>
+      <a class="gh" href="https://github.com/tka4uksergey/schedar-os" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">Debian 13 · X11 · Python + PyQt6</div>
+    <h1>Schedar <span class="grad">OS</span></h1>
+    <p class="sub">Десктопная среда в стиле macOS для Debian GNU/Linux, собранная с нуля:
+    собственный оконный менеджер, док, Finder и «личный магазин» приложений.
+    Всё поверх обычного Debian — без форков и патчей, чистый userspace.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/tka4uksergey/schedar-os" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+      <a class="btn ghost" href="#store">Как работает магазин</a>
+    </div>
+    <figure class="shot">
+      <div class="bar"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <img src="screens/desktop.png" alt="Рабочий стол Schedar OS">
+      <figcaption>Рабочий стол: меню-бар, центр управления, док с лупой, сетка иконок</figcaption>
+    </figure>
+  </div>
+
+  <section id="features">
+    <h2>Что внутри</h2>
+    <p class="lead">Ежедневный рабочий стол на железе — не концепт и не тема.</p>
+    <div class="features">
+      <div class="card">
+        <div class="ico">◧</div>
+        <h3>Собственный оконный менеджер</h3>
+        <p>schedar-wm на Python + Xlib: фреймы в стиле macOS, хоткеи, до 4 рабочих
+        столов с линейной навигацией, Mission Control, стекинг диалогов поверх клиентов.</p>
+      </div>
+      <div class="card">
+        <div class="ico">☰</div>
+        <h3>Стол</h3>
+        <p>Меню-бар с живыми меню приложений, док с индикаторами и лупой, центр управления:
+        часы, календарь, монитор, сеть, Bluetooth, «Сейчас играет» по MPRIS, яркость/звук/питание.</p>
+      </div>
+      <div class="card">
+        <div class="ico">📁</div>
+        <h3>Finder</h3>
+        <p>Файловый менеджер: навигация, drag-and-drop, Quick Look, архивы,
+        SMB-подключения («Подключиться к серверу»), Корзина с удалением пакетов.</p>
+      </div>
+      <div class="card">
+        <div class="ico">📦</div>
+        <h3>DMG = личный магазин</h3>
+        <p>Перетащили deb в Finder — apt установил пакет, в «Установочном диске» появился
+        ярлык-бандл. В Приложения — иконка в доке; в Корзину — пакет удалён из системы.</p>
+      </div>
+      <div class="card">
+        <div class="ico">⚙</div>
+        <h3>Настройки</h3>
+        <p>Дата и время с NTP и часовыми поясами, Пользователи, Звук, Bluetooth
+        (сопряжение из панели), Питание («сон по крышке»), Сеть.</p>
+      </div>
+      <div class="card">
+        <div class="ico">👤</div>
+        <h3>Гостевой вход</h3>
+        <p>Одноразовые гостевые аккаунты прямо из гритера LightDM: домашний каталог
+        создаётся с нуля и стирается после выхода.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="store">
+    <h2>Магазин из DMG</h2>
+    <p class="lead">Каталог конечного магазина не нужен — мир Linux-пакетов бесконен.
+    «Установочный диск» в доке превращается в личный магазин из четырёх шагов.</p>
+    <div class="steps">
+      <div class="step"><p><b>Скачали deb</b> любой программы — он появился в «Загрузках».</p></div>
+      <div class="step"><p><b>Перетащили в окно Finder</b> — система показала имя, версию и описание и установила пакет через apt.</p></div>
+      <div class="step"><p><b>Бандл появился в «Установочном диске»</b> — перетащите его в «Приложения», иконка встанет в Док.</p></div>
+      <div class="step"><p><b>Попользовались</b> — вернули бандл в DMG (спрятать) или выбросили в Корзину (apt удалит пакет).</p></div>
+    </div>
+    <div class="duo">
+      <figure>
+        <img src="screens/store-dmg.png" alt="Установочный диск с бандлами">
+        <figcaption>«Установочный диск»: каждый установленный пакет оставляет свой ярлык-бандл</figcaption>
+      </figure>
+      <figure>
+        <img src="screens/install-deb.png" alt="Диалог установки deb-пакета">
+        <figcaption>deb брошен в Finder — подтверждение установки с именем и версией пакета</figcaption>
+      </figure>
+    </div>
+    <figure class="shot-s">
+      <img src="screens/applications.png" alt="Папка Приложения">
+      <figcaption>«Приложения»: бандлы установленных программ</figcaption>
+    </figure>
+  </section>
+
+  <section id="network">
+    <h2>Сеть</h2>
+    <p class="lead">Finder подключается к SMB-шарам («Подключиться к серверу», Ctrl+K):
+    шара монтируется в домашний каталог и выглядит как обычная папка в боковой панели «Сеть».</p>
+    <figure class="shot-s">
+      <img src="screens/network.png" alt="Подключение к SMB-шаре">
+      <figcaption>Подключение к серверу: адрес, логин, пароль или гостевой вход</figcaption>
+    </figure>
+  </section>
+
+  <section id="tech">
+    <h2>Технологии</h2>
+    <table class="tech">
+      <tr><td>База</td><td>Debian 13 (trixie), LightDM + собственный гритер</td></tr>
+      <tr><td>Графика</td><td>X11, собственный WM на Python-Xlib, композитинг picom</td></tr>
+      <tr><td>UI</td><td>PyQt6, единый тёмный стиль, иконки-бандлы</td></tr>
+      <tr><td>Магазин</td><td>store-helper (apt), конвертер deb → бандл, установка из репозитория</td></tr>
+      <tr><td>Дистрибутив</td><td>офлайн-ISO с автоматической установкой ~9 минут</td></tr>
+    </table>
+  </section>
+
+  <section class="en">
+    <h2>English</h2>
+    <p><b>Schedar OS</b> — a desktop environment for Debian Linux with macOS-style UX:
+    a custom X11 window manager (Python + Xlib), dock, Finder, Control Center, and a
+    personal app store built on a DMG workflow — drop any .deb into Finder and get a
+    bundle in your personal "Install Disk", drag it to Applications; trash it to remove
+    the package. Schedar OS runs on stock Debian 13 — no forks, pure userspace.</p>
+    <p style="margin-top:12px">Source code and full English docs are coming later —
+    the repository currently hosts the showcase. <a style="color:var(--accent)" href="https://github.com/tka4uksergey/schedar-os">GitHub →</a></p>
+  </section>
+
+  <footer>
+    <p>Schedar OS — личный проект. <a href="https://github.com/tka4uksergey/schedar-os" target="_blank" rel="noopener">github.com/tka4uksergey/schedar-os</a></p>
+    <p style="margin-top:6px">Кассиопея · Schedar (α Cas) — звезда, давшая имя системе</p>
+  </footer>
+
+</div>
+</body>
+</html>

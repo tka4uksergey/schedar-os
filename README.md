@@ -4,6 +4,8 @@
 собственный оконный менеджер, док, Finder и «личный магазин» приложений. Всё работает
 поверх обычного Debian 13 — без SystemD-патчей, без форков, чистый userspace.
 
+**Сайт:** https://tka4uksergey.github.io/schedar-os/
+
 ![Рабочий стол](screens/desktop.png)
 
 ## Что это
